@@ -49,6 +49,15 @@ enum Soloist {
   }
 
   static func activate() async -> String? { await ctl(["activate"]) }
+
+  // Skipping past a song started on its own ends its one-song context: Spotify jumps back to it paused, and only a further next starts Autoplay.
+  static func isPlaying() async -> Bool { jsonString(await now(), "status") == "playing" }
+
+  static func resumeAutoplayIfSkipStopped() async {
+    try? await Task.sleep(for: .seconds(2))
+    guard let now = await now(), jsonString(now, "status") == "paused" else { return }
+    _ = await ctl(["next"])
+  }
   static func playAlone(_ uri: String) async -> String? { await ctl(["play", uri]) }
 
   static func now() async -> Any? {

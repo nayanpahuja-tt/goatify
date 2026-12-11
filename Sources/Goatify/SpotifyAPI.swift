@@ -63,7 +63,7 @@ final class SpotifyAPI {
 
   func play() async -> String? { await command("PUT", "/me/player/play", soloist: ["play"]) }
   func pause() async -> String? { await command("PUT", "/me/player/pause", soloist: ["pause"]) }
-  func next() async -> String? { await command("POST", "/me/player/next", soloist: ["next"]) }
+  func next() async -> String? { await skipAhead(1) }
   func previous() async -> String? { await command("POST", "/me/player/previous", soloist: ["prev"]) }
 
   func seek(to ms: Int) async -> String? {
@@ -100,11 +100,14 @@ final class SpotifyAPI {
   }
 
   func skipAhead(_ count: Int) async -> String? {
+    let wasPlaying = await Soloist.isPlaying()
     for _ in 0..<count {
-      if let failed = await next() { return failed }
+      if let failed = await command("POST", "/me/player/next", soloist: ["next"]) { return failed }
     }
+    if wasPlaying { Task { await Soloist.resumeAutoplayIfSkipStopped() } }
     return nil
   }
+
 
   func readPlayback() async -> Playback {
     do {

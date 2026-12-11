@@ -30,7 +30,14 @@ final class MediaKeys {
       }
       return .success
     }
-    commands.nextTrackCommand.addTarget { _ in Self.ctl(["next"]) }
+    commands.nextTrackCommand.addTarget { _ in
+      Task {
+        let wasPlaying = await Soloist.isPlaying()
+        guard await Soloist.ctl(["next"]) == nil, wasPlaying else { return }
+        await Soloist.resumeAutoplayIfSkipStopped()
+      }
+      return .success
+    }
     commands.previousTrackCommand.addTarget { _ in Self.ctl(["prev"]) }
     commands.changePlaybackPositionCommand.addTarget { event in
       guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
